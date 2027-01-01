@@ -20,6 +20,7 @@
         <section class="visual-column">
           <div class="viewport-frame">
             <div id="viewport" aria-label="3D BLDC rotor viewport"></div>
+            <div id="viewport-loading" class="viewport-loading" role="status">Loading 3D motor…</div>
             <div id="aliasing-banner" class="aliasing-pill" role="status" hidden>
               Too fast to see, use slow-mo
             </div>
@@ -127,7 +128,7 @@
               <li>Braking current flows back into the supply, which is assumed to absorb it.</li>
               <li>Two-node lumped thermal model from datasheet time constants plus one fitted factor (<code>kh = 0.5</code>).</li>
               <li>The 155 °C open-circuit trip is this lab's protection feature (datasheet max winding temperature).</li>
-              <li>Schematic 4-pole rotor geometry for learning, not Maxon's internal mechanical construction.</li>
+              <li>The 6-coil stator &amp; 4-pole rotor model is a schematic teaching layout, not Maxon's internal mechanical construction.</li>
             </ul>
           </details>
         </aside>

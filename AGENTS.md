@@ -1,8 +1,8 @@
 # MotorLab 3D Rules for AI Coding Agents
 
-1. **Session startup:** Read `AGENTS.md`, `docs/PROGRESS.md`, `docs/MotorLab_3D_Blueprint.md` (v1.2) and `git log --oneline -n 10` before editing.
+1. **Session startup:** Read `AGENTS.md`, `docs/PROGRESS.md`, `docs/MotorLab_3D_Blueprint.md` (v1.3) and `git log --oneline -n 10` before editing.
 2. **Scope:** Execute only the requested phase. Stop after committing and wait for the go-ahead.
-3. **Stack and separation:** Vite, TypeScript, Three.js, uPlot and Vitest only. No React, Vue, Redux or external 3D model files. `src/physics/` is pure TypeScript with no Three.js, uPlot or DOM imports. No faked visuals: every animation reads from exported physics state.
+3. **Stack and separation:** Vite, TypeScript, Three.js, uPlot and Vitest only. No React, Vue, or Redux. Exactly one hand-made 3D model is allowed: `public/models/motor.glb`, generated reproducibly from the committed Blender script `assets-src/blender/build_motor.py`. `src/physics/` is pure TypeScript with no Three.js, uPlot or DOM imports. No faked visuals: every animation reads from exported physics state.
 4. **Physics invariants** (the blueprint has the full model):
    - SI units. Maxon EC-4pole 30 #305013, 24 V, 2 pole pairs, Kt = Ke = 0.01370.
    - RK4 with `dt = 5e-5 s`. Clamp real frame time to 50 ms, then apply `timeScale`.

@@ -178,11 +178,28 @@ body {
 }
 
 .swatch-n {
-  background: #b84a4c;
+  background: #8a4345;
 }
 
 .swatch-s {
-  background: #4073a8;
+  background: #3d6085;
+}
+
+.viewport-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  background: rgba(11, 14, 19, 0.78);
+  pointer-events: none;
+}
+
+.viewport-loading[hidden] {
+  display: none;
 }
 
 .viewport-hint {

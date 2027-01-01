@@ -1,4 +1,4 @@
-# MotorLab 3D: Engineering Blueprint v1.2
+# MotorLab 3D: Engineering Blueprint v1.3
 
 This file replaces the v1.1 PDF. Where older text disagrees, this file wins.
 
@@ -24,7 +24,7 @@ MotorLab 3D is an interactive 3D brushless DC (BLDC) motor lab for learning elec
 1. One phase per request. Pass its gate, update `docs/PROGRESS.md`, commit as `phase-N: <summary>`, stop.
 2. `src/physics/` is pure, deterministic TypeScript with no Three.js, uPlot or DOM imports.
 3. No faked visuals. Every animation reads from `MotorOutputs`. Slow motion and fast forward change how fast simulated time runs, never the values.
-4. Vite, TypeScript, Three.js, uPlot and Vitest only. No UI framework and no external 3D models.
+4. Vite, TypeScript, Three.js, uPlot and Vitest only. No UI framework. Exactly one hand-made 3D model is allowed: `public/models/motor.glb`, generated from `assets-src/blender/build_motor.py`, with all motion driven by physics state.
 5. Never loosen a test tolerance or change a constant to make a test pass. Stop and ask.
 6. Use the file paths in section 7.
 
@@ -191,6 +191,10 @@ At 50x a 60 FPS frame runs about 17,000 steps. Test this on a real phone.
 ```text
 motorlab-3d/
 ├── .github/workflows/deploy.yml   build and deploy dist/ to GitHub Pages
+├── assets-src/blender/
+│   └── build_motor.py             reproducible Blender script -> public/models/motor.glb
+├── public/models/
+│   └── motor.glb                  hand-made schematic Maxon EC-4pole 30 GLB
 ├── docs/
 │   ├── MotorLab_3D_Blueprint.md   this spec
 │   └── PROGRESS.md
@@ -233,3 +237,7 @@ Before Phase 1, the repo owner sets GitHub **Settings → Pages → Source** to 
 | Field arrow was wrong for negative current | computed from phase currents (3.5) |
 | Coasting test started with a rotor already at rest | separate tests 6 and 7 |
 | Deployment came last | deploy in Phase 1, playable slice in Phase 3 |
+
+## 10. Changes from v1.2 to v1.3
+
+- Allowed a single hand-made 3D model (`public/models/motor.glb`), generated reproducibly from `assets-src/blender/build_motor.py`, replacing purely procedural Three.js motor primitives for realistic PBR materials and wound-coil geometry while keeping all motion and thermal visuals strictly driven by exported physics state.

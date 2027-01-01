@@ -25,7 +25,17 @@ if (!viewportEl || !plotEl) {
   throw new Error('Missing #viewport or #current-plot element');
 }
 
-const sceneSetup = createScene(viewportEl);
+const loadingEl = document.getElementById('viewport-loading');
+const sceneSetup = createScene(viewportEl, (status) => {
+  if (!loadingEl) return;
+  if (status === 'loaded') {
+    loadingEl.hidden = true;
+    viewportEl.dataset.modelLoaded = 'glb';
+  } else if (status === 'fallback') {
+    loadingEl.hidden = true;
+    viewportEl.dataset.modelLoaded = 'fallback';
+  }
+});
 const currentPlot = createCurrentPlot(plotEl);
 
 let inputs: MotorInputs = { ...DEFAULT_INPUTS };

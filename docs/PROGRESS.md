@@ -1,6 +1,6 @@
 # MotorLab 3D: Progress
 
-Blueprint: `docs/MotorLab_3D_Blueprint.md` (v1.2). Gates are in section 8.
+Blueprint: `docs/MotorLab_3D_Blueprint.md` (v1.3). Gates are in section 8.
 
 - [x] Phase 1: Scaffold and deploy (live GitHub Pages URL: https://saakiiiib.github.io/motorlab-3d/)
 - [x] Phase 2: Physics and tests 1 to 10

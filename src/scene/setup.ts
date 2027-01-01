@@ -15,52 +15,53 @@ export interface SceneSetup {
 
 /**
  * Studio-lit Three.js viewport with PMREM RoomEnvironment, ACES Filmic tone mapping,
- * and a 3/4 perspective camera (~33° off-axis on +Z) so the motor reads with real 3D
- * cylindrical depth while positive ω remains clearly counterclockwise about +Z.
+ * and a 3/4 perspective camera on +Z so the Blender motor reads with real cylindrical
+ * depth while positive ω rotates clearly counterclockwise about +Z.
  */
-export function createScene(container: HTMLElement): SceneSetup {
+export function createScene(
+  container: HTMLElement,
+  onModelStatus?: (state: 'loading' | 'loaded' | 'fallback') => void,
+): SceneSetup {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.15;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e13);
 
-  // Studio environment reflections for brushed steel & anodized aluminum
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex;
-  scene.environmentIntensity = 0.72;
+  scene.environmentIntensity = 0.85;
 
-  // Tighter product-photography FOV (35°) from a ~34° 3/4 elevated perspective on +Z
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  camera.position.set(2.1, 1.8, 5.15);
+  // 3/4 elevated product perspective on +Z
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+  camera.position.set(2.55, 2.0, 6.0);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.enablePan = false;
-  controls.minDistance = 2.8;
-  controls.maxDistance = 8.5;
-  controls.target.set(0, 0.02, 0.05);
+  controls.minDistance = 3.0;
+  controls.maxDistance = 10.0;
+  controls.target.set(0, 0.05, 0.15);
 
-  // Balanced studio 3-point lighting
-  const keyLight = new THREE.DirectionalLight(0xfff7ee, 1.65);
-  keyLight.position.set(4.5, 5.5, 5.0);
+  const keyLight = new THREE.DirectionalLight(0xfff8f2, 1.8);
+  keyLight.position.set(4.5, 5.5, 6.0);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0x9fc2f5, 0.55);
-  fillLight.position.set(-5.0, -2.5, 3.0);
+  const fillLight = new THREE.DirectionalLight(0xa3c6f7, 0.65);
+  fillLight.position.set(-5.0, -2.5, 3.5);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xe2ecff, 1.15);
-  rimLight.position.set(-2.5, 4.0, -4.5);
+  const rimLight = new THREE.DirectionalLight(0xe6f0ff, 1.25);
+  rimLight.position.set(-2.5, 4.5, -4.5);
   scene.add(rimLight);
 
-  const motor = createRotorMesh();
+  const motor = createRotorMesh(onModelStatus);
   scene.add(motor.root);
 
   const resize = (): void => {
