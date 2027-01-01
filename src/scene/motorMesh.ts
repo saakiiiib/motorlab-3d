@@ -75,7 +75,7 @@ export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallb
   const root = new THREE.Group();
 
   const shadowTex = createContactShadowTexture();
-  const shadowGeo = new THREE.PlaneGeometry(5.2, 5.2);
+  const shadowGeo = new THREE.PlaneGeometry(9.5, 9.5);
   const shadowMat = new THREE.MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
@@ -83,13 +83,13 @@ export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallb
   });
   const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
   shadowPlane.rotation.x = -Math.PI / 2;
-  shadowPlane.position.set(0, -1.85, 0);
+  shadowPlane.position.set(0, -1.72, 0);
   root.add(shadowPlane);
 
   let modelGroup: THREE.Object3D | null = null;
   let rotorNode: THREE.Object3D | null = null;
   let lockClampNode: THREE.Object3D | null = null;
-  let lockClampBaseY = 0.0162;
+  let lockClampBaseY = 0.0158;
   let lockPadMat: THREE.MeshStandardMaterial | null = null;
   const coilMaterials: THREE.MeshStandardMaterial[] = [];
 

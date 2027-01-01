@@ -39,15 +39,15 @@ export function createScene(
 
   // 3/4 elevated product perspective on +Z
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  camera.position.set(2.55, 2.0, 6.0);
+  camera.position.set(4.5, 3.0, 8.6);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.enablePan = false;
-  controls.minDistance = 3.0;
-  controls.maxDistance = 10.0;
-  controls.target.set(0, 0.05, 0.15);
+  controls.minDistance = 4.5;
+  controls.maxDistance = 16.0;
+  controls.target.set(0, 0.0, 0.45);
 
   const keyLight = new THREE.DirectionalLight(0xfff8f2, 1.8);
   keyLight.position.set(4.5, 5.5, 6.0);
