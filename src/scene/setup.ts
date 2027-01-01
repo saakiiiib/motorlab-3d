@@ -1,20 +1,20 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createRotorMesh, type RotorSceneObject } from './motorMesh';
 
 export interface SceneSetup {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
-  placeholder: THREE.Mesh;
+  motor: RotorSceneObject;
   resize: () => void;
   dispose: () => void;
 }
 
 /**
- * Phase 1 placeholder scene: renderer, orbit controls, lights, resize
- * handling and a simple placeholder mesh. Real motor geometry arrives in
- * Phase 4; nothing here is driven by physics yet.
+ * Three.js viewport setup with touch-friendly orbit controls and the Phase 3 rotor disc.
+ * Camera faces the +Z end of the motor so positive ω rotates counterclockwise.
  */
 export function createScene(container: HTMLElement): SceneSetup {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -22,32 +22,33 @@ export function createScene(container: HTMLElement): SceneSetup {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x101418);
+  scene.background = new THREE.Color(0x0d1117);
 
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-  camera.position.set(3.2, 2.2, 4.2);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+  // Slight perspective angle from +Z so depth and counterclockwise +Z rotation are both clear.
+  camera.position.set(0.4, -0.55, 4.35);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.enablePan = false;
+  controls.minDistance = 2.4;
+  controls.maxDistance = 8.5;
   controls.target.set(0, 0, 0);
 
-  const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.7);
   scene.add(ambient);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-  keyLight.position.set(4, 6, 3);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+  keyLight.position.set(3.5, 5, 5.5);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0x88aaff, 0.7);
-  fillLight.position.set(-5, -2, -4);
+  const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.75);
+  fillLight.position.set(-4, -3, 2);
   scene.add(fillLight);
 
-  // Placeholder: a torus standing in for the future motor cutaway.
-  const placeholder = new THREE.Mesh(
-    new THREE.TorusGeometry(1, 0.38, 24, 64),
-    new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.65, roughness: 0.35 }),
-  );
-  scene.add(placeholder);
+  const motor = createRotorMesh();
+  scene.add(motor.root);
 
   const resize = (): void => {
     const width = container.clientWidth || 1;
@@ -57,16 +58,19 @@ export function createScene(container: HTMLElement): SceneSetup {
     camera.updateProjectionMatrix();
   };
   resize();
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(container);
   window.addEventListener('resize', resize);
 
   const dispose = (): void => {
+    resizeObserver.disconnect();
     window.removeEventListener('resize', resize);
     controls.dispose();
-    placeholder.geometry.dispose();
-    (placeholder.material as THREE.Material).dispose();
+    motor.dispose();
     renderer.dispose();
     renderer.domElement.remove();
   };
 
-  return { renderer, scene, camera, controls, placeholder, resize, dispose };
+  return { renderer, scene, camera, controls, motor, resize, dispose };
 }
