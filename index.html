@@ -3,106 +3,131 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MotorLab 3D</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23161b22' stroke='%23b87333' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23cbd5e1'/%3E%3C/svg%3E" />
+    <title>MotorLab 3D — Maxon EC-4pole 30</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2310131a' stroke='%234da3ff' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23c8d2de'/%3E%3C/svg%3E" />
   </head>
   <body>
     <main id="app">
-      <header class="app-header">
-        <div class="title-row">
+      <header class="topbar">
+        <div class="brand">
           <h1>MotorLab 3D</h1>
-          <span class="motor-tag">Maxon EC-4pole 30 · 24 V</span>
+          <span class="spec-chip">Maxon EC-4pole 30 · 24 V · 2p</span>
         </div>
-        <p class="subtitle">
-          Interactive 3D BLDC motor lab — watch the rotor spin, then tap <strong>Stall demo</strong> to see the windings overheat and trip.
-        </p>
+        <span id="trip-badge" class="status-pill" data-state="running" role="status">RUNNING</span>
       </header>
 
-      <div class="workspace">
-        <section class="stage-column">
-          <div class="viewport-wrap">
+      <div class="lab-grid">
+        <section class="visual-column">
+          <div class="viewport-frame">
             <div id="viewport" aria-label="3D BLDC rotor viewport"></div>
-            <div id="aliasing-banner" class="aliasing-banner" role="status" hidden>
+            <div id="aliasing-banner" class="aliasing-pill" role="status" hidden>
               Too fast to see, use slow-mo
+            </div>
+            <div class="viewport-legend" aria-label="Rotor magnet polarity legend">
+              <span class="legend-item"><i class="swatch swatch-n"></i>N pole</span>
+              <span class="legend-item"><i class="swatch swatch-s"></i>S pole</span>
             </div>
             <div class="viewport-hint">Drag to orbit · +Z CCW</div>
           </div>
 
-          <section class="card plot-card" aria-label="Current plot">
-            <div class="card-header">
+          <section class="panel plot-panel" aria-label="Winding current oscilloscope">
+            <div class="panel-head">
               <h2>Winding current</h2>
-              <span class="plot-meta">
-                <span id="val-preset">Slow-mo (1/500×)</span> · t<sub>sim</sub> = <span id="val-sim-time">0.0 ms</span>
-              </span>
+              <div class="meta-strip">
+                <span id="val-preset">Slow-mo · 1/500×</span>
+                <span class="meta-sep">·</span>
+                <span>t<sub>sim</sub> <strong id="val-sim-time">0.0 ms</strong></span>
+              </div>
             </div>
-            <div id="current-plot" class="plot-container"></div>
+            <div id="current-plot" class="plot-host"></div>
           </section>
         </section>
 
-        <aside class="controls-column">
-          <section class="card actions-card" aria-label="Motor actions">
-            <button id="btn-stall-demo" type="button" class="btn btn-primary">
-              Stall demo
-            </button>
-            <div class="action-row">
-              <button id="btn-lock" type="button" class="btn btn-secondary" aria-pressed="false">
-                Lock rotor
-              </button>
-              <button id="btn-reset-trip" type="button" class="btn btn-secondary" disabled>
-                Reset trip
-              </button>
-              <button id="btn-cold-reset" type="button" class="btn btn-ghost" title="Reset to cold 25 °C running state">
-                Cold reset
-              </button>
+        <aside class="instrument-column">
+          <section id="telemetry-section" class="panel telemetry-panel" aria-label="Live telemetry">
+            <div class="telemetry-grid">
+              <div class="metric metric-primary">
+                <span class="metric-label">Winding T<sub>w</sub></span>
+                <div class="metric-value-row">
+                  <span id="val-tw" class="metric-num">25.0</span>
+                  <span class="metric-unit">°C</span>
+                </div>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Housing T<sub>h</sub></span>
+                <div class="metric-value-row">
+                  <span id="val-th" class="metric-num">25.0</span>
+                  <span class="metric-unit">°C</span>
+                </div>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Current i</span>
+                <div class="metric-value-row">
+                  <span id="val-current" class="metric-num">0.0</span>
+                  <span class="metric-unit">A</span>
+                </div>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Rotor speed</span>
+                <div class="metric-value-row">
+                  <span id="val-rpm" class="metric-num">0</span>
+                  <span class="metric-unit">rpm</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="thermal-gauge" aria-label="Winding temperature gauge up to 155 °C trip">
+              <div class="gauge-scale">
+                <span>25 °C</span>
+                <span>90 °C</span>
+                <span class="gauge-trip-label">155 °C TRIP</span>
+              </div>
+              <div class="gauge-track">
+                <div id="tw-bar-fill" class="gauge-fill" data-level="cool"></div>
+                <div class="gauge-marker" aria-hidden="true"></div>
+              </div>
             </div>
           </section>
 
-          <section class="card presets-card" aria-label="Time scale presets">
-            <div class="card-header">
-              <h2>Time scale</h2>
+          <section class="panel controls-panel" aria-label="Simulation controls">
+            <div class="control-block">
+              <button id="btn-stall-demo" type="button" class="btn-trigger" aria-pressed="false">
+                <span class="trigger-dot" aria-hidden="true"></span>
+                <span id="btn-stall-demo-label">Stall demo</span>
+                <span class="trigger-sub">24 V · ~3 s trip</span>
+              </button>
+
+              <div class="secondary-actions">
+                <button id="btn-lock" type="button" class="btn-inst" aria-pressed="false">
+                  Lock rotor
+                </button>
+                <button id="btn-reset-trip" type="button" class="btn-inst" disabled>
+                  Reset trip
+                </button>
+                <button id="btn-cold-reset" type="button" class="btn-inst btn-subtle" title="Reset to cold 25 °C running state">
+                  Cold reset
+                </button>
+              </div>
             </div>
-            <div id="speed-presets" class="preset-grid" role="group" aria-label="Speed presets"></div>
+
+            <div class="control-block">
+              <div class="block-label">Time scale</div>
+              <div id="speed-presets" class="segmented" role="group" aria-label="Speed presets"></div>
+            </div>
           </section>
 
-          <section class="card telemetry-card" aria-label="Temperature and status">
-            <div class="card-header">
-              <h2>Thermal &amp; state</h2>
-              <span id="trip-badge" class="trip-badge" data-state="ok" role="status">OK</span>
-            </div>
-
-            <div class="temp-bar-track" aria-hidden="true">
-              <div id="tw-bar-fill" class="temp-bar-fill" data-level="ok"></div>
-            </div>
-
-            <dl class="readout-grid">
-              <div class="readout">
-                <dt>Winding T<sub>w</sub></dt>
-                <dd id="val-tw">25.0 °C</dd>
-              </div>
-              <div class="readout">
-                <dt>Housing T<sub>h</sub></dt>
-                <dd id="val-th">25.0 °C</dd>
-              </div>
-              <div class="readout">
-                <dt>Current i</dt>
-                <dd id="val-current">0.0 A</dd>
-              </div>
-              <div class="readout">
-                <dt>Speed</dt>
-                <dd id="val-rpm">0 rpm</dd>
-              </div>
-            </dl>
-          </section>
-
-          <details class="card scope-card">
-            <summary>Model scope &amp; assumptions</summary>
+          <details class="panel scope-panel">
+            <summary>
+              <span>Model scope &amp; assumptions</span>
+              <span class="summary-tag">Reduced-order ▾</span>
+            </summary>
             <ul>
-              <li>Averaged, reduced-order model: DC-equivalent (q-axis) ODE with derived sinusoidal phase currents. No PWM switching and no FEA.</li>
-              <li>Ideal two-way drive with no current limit. A real controller would limit the ~235 A stall current.</li>
+              <li>Averaged q-axis ODE with derived sinusoidal phase currents (no PWM switching or FEA).</li>
+              <li>Ideal two-way drive with no current limit; real drives limit the ~235 A stall current.</li>
               <li>Braking current flows back into the supply, which is assumed to absorb it.</li>
-              <li>Two-node lumped thermal model with one fitted parameter (<code>kh = 0.5</code>).</li>
-              <li>The 155 °C trip is this lab's protection feature (155 °C is the datasheet maximum winding temperature).</li>
-              <li>Schematic teaching geometry, not Maxon's internal mechanical construction.</li>
+              <li>Two-node lumped thermal model from datasheet time constants plus one fitted factor (<code>kh = 0.5</code>).</li>
+              <li>The 155 °C open-circuit trip is this lab's protection feature (datasheet max winding temperature).</li>
+              <li>Schematic 4-pole rotor geometry for learning, not Maxon's internal mechanical construction.</li>
             </ul>
           </details>
         </aside>

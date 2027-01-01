@@ -98,10 +98,26 @@ sceneSetup.renderer.setAnimationLoop((nowMs: number) => {
   const timeScale = getSpeedPreset(presetId).timeScale;
   clock = advanceFrame(clock, inputs, frameTimeSec, timeScale);
 
-  // Stall demo auto-switches to Real (1x) when the thermal trip latches so cooling is visible.
-  if (stallDemoActive && !wasTripped && clock.state.tripped) {
-    presetId = 'real';
-    stallDemoActive = false;
+  // Sample screen time first so trip marker aligns accurately on the plot x-axis.
+  const dtScreen = frameTimeSec > 0 ? Math.min(frameTimeSec, 0.1) : 0;
+  screenTime += dtScreen;
+
+  // On trip transition: flash instrument alert, mark trip line on plot, and switch Stall demo to Real (1x).
+  if (!wasTripped && clock.state.tripped) {
+    ui.triggerTripFlash();
+    currentPlot.markTrip(screenTime);
+    currentPlot.pushSample(screenTime, clock.state.i);
+    plotAccumulator = 0;
+    if (stallDemoActive) {
+      presetId = 'real';
+      stallDemoActive = false;
+    }
+  } else if (dtScreen > 0) {
+    plotAccumulator += dtScreen;
+    if (plotAccumulator >= PLOT_SAMPLE_INTERVAL) {
+      plotAccumulator %= PLOT_SAMPLE_INTERVAL;
+      currentPlot.pushSample(screenTime, clock.state.i);
+    }
   }
 
   const renderTheta = interpolatedTheta(clock);
@@ -117,17 +133,6 @@ sceneSetup.renderer.setAnimationLoop((nowMs: number) => {
   sceneSetup.motor.update(renderTheta, clock.state.tWinding, inputs.lockedRotor);
   sceneSetup.controls.update();
   sceneSetup.renderer.render(sceneSetup.scene, sceneSetup.camera);
-
-  // Sample current plot at 30 Hz of screen time (300 samples = 10 s window).
-  if (frameTimeSec > 0) {
-    const dtScreen = Math.min(frameTimeSec, 0.1);
-    screenTime += dtScreen;
-    plotAccumulator += dtScreen;
-    if (plotAccumulator >= PLOT_SAMPLE_INTERVAL) {
-      plotAccumulator %= PLOT_SAMPLE_INTERVAL;
-      currentPlot.pushSample(screenTime, clock.state.i);
-    }
-  }
 
   ui.update({
     state: clock.state,
