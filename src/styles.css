@@ -1,42 +1,637 @@
 :root {
   color-scheme: dark;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: #090b0f;
+  --surface: #10131a;
+  --surface-recessed: #0b0e13;
+  --surface-hover: #171c26;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #e6ebf2;
+  --text-muted: #8692a4;
+  --text-dim: #5c6778;
+  --accent: #4da3ff;
+  --accent-soft: rgba(77, 163, 255, 0.14);
+  --warn: #e59934;
+  --warn-soft: rgba(229, 153, 52, 0.16);
+  --danger: #e5484d;
+  --danger-soft: rgba(229, 72, 77, 0.16);
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
+html,
 body {
   margin: 0;
-  background: #101418;
-  color: #e8edf2;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 #app {
   min-height: 100dvh;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 12px;
   display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 
-header {
-  padding: 1rem 1.25rem 0.5rem;
+/* Top bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  border-bottom: 1px solid var(--border);
 }
 
-header h1 {
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.brand h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
 }
 
-header p {
-  margin: 0.25rem 0 0;
-  color: #9fb0c0;
+.spec-chip {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
+.status-pill {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 4px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.status-pill[data-state='running'] {
+  color: var(--accent);
+  border-color: rgba(77, 163, 255, 0.35);
+  background: var(--accent-soft);
+}
+
+.status-pill[data-state='warn'] {
+  color: var(--warn);
+  border-color: rgba(229, 153, 52, 0.4);
+  background: var(--warn-soft);
+}
+
+.status-pill[data-state='danger'],
+.status-pill[data-state='tripped'] {
+  color: #ff6b70;
+  border-color: rgba(229, 72, 77, 0.48);
+  background: var(--danger-soft);
+}
+
+/* Main layout */
+.lab-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.visual-column,
+.instrument-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 3D Viewport */
+.viewport-frame {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-recessed);
 }
 
 #viewport {
-  flex: 1;
-  min-height: 320px;
+  width: 100%;
+  height: 272px;
   touch-action: none;
 }
 
 #viewport canvas {
   display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.viewport-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(9, 11, 15, 0.72);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.swatch-n {
+  background: #8a4345;
+}
+
+.swatch-s {
+  background: #3d6085;
+}
+
+.viewport-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  background: rgba(11, 14, 19, 0.78);
+  pointer-events: none;
+}
+
+.viewport-loading[hidden] {
+  display: none;
+}
+
+.viewport-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  pointer-events: none;
+  user-select: none;
+}
+
+.aliasing-pill {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  background: rgba(229, 153, 52, 0.94);
+  color: #111318;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* Panels */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.panel-head h2,
+.block-label {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.meta-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-strip strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.meta-sep {
+  color: var(--text-dim);
+}
+
+/* Oscilloscope Plot */
+.plot-host {
+  width: 100%;
+  overflow: hidden;
+}
+
+.plot-host .uplot {
+  font-family: var(--sans);
+}
+
+/* Instrument Telemetry */
+.telemetry-panel {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.telemetry-panel.trip-flash {
+  border-color: rgba(229, 72, 77, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45), 0 0 24px rgba(229, 72, 77, 0.18);
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.metric {
+  background: var(--surface-recessed);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric-label {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.metric-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.metric-num {
+  font-family: var(--mono);
+  font-size: 1.38rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.metric-unit {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+
+/* Thermal gauge with 155 °C trip marker */
+.thermal-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gauge-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--text-dim);
+}
+
+.gauge-trip-label {
+  color: #e5484d;
+  font-weight: 600;
+}
+
+.gauge-track {
+  position: relative;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--surface-recessed);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.gauge-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.08s linear, background-color 0.2s ease;
+}
+
+.gauge-fill[data-level='cool'] {
+  background: var(--accent);
+}
+
+.gauge-fill[data-level='warn'] {
+  background: var(--warn);
+}
+
+.gauge-fill[data-level='danger'] {
+  background: var(--danger);
+}
+
+.gauge-marker {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--danger);
+}
+
+/* Controls */
+.controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.control-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-trigger {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(229, 72, 77, 0.55);
+  background: linear-gradient(180deg, rgba(229, 72, 77, 0.22) 0%, rgba(229, 72, 77, 0.12) 100%);
+  color: #ffd4d6;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.06s ease;
+  touch-action: manipulation;
+}
+
+.btn-trigger:hover {
+  border-color: rgba(229, 72, 77, 0.85);
+  background: linear-gradient(180deg, rgba(229, 72, 77, 0.3) 0%, rgba(229, 72, 77, 0.18) 100%);
+}
+
+.btn-trigger:active {
+  transform: scale(0.99);
+}
+
+.btn-trigger.demo-running {
+  border-color: #e5484d;
+  background: rgba(229, 72, 77, 0.28);
+  color: #ffffff;
+}
+
+.trigger-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e5484d;
+  flex-shrink: 0;
+}
+
+.btn-trigger.demo-running .trigger-dot {
+  box-shadow: 0 0 8px #e5484d;
+}
+
+.btn-trigger span {
+  white-space: nowrap;
+}
+
+.trigger-sub {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(255, 212, 214, 0.72);
+}
+
+.secondary-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+}
+
+.btn-inst {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-recessed);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  touch-action: manipulation;
+}
+
+.btn-inst:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.btn-inst:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.btn-inst.active {
+  background: var(--warn-soft);
+  border-color: rgba(229, 153, 52, 0.65);
+  color: #ffd399;
+}
+
+.btn-inst.ready {
+  background: var(--accent-soft);
+  border-color: rgba(77, 163, 255, 0.65);
+  color: #cbe4ff;
+}
+
+.btn-subtle {
+  color: var(--text-muted);
+  border-color: var(--border);
+  padding-inline: 10px;
+}
+
+/* Segmented Time Scale Control */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  border-radius: 6px;
+  background: var(--surface-recessed);
+  border: 1px solid var(--border);
+}
+
+.seg-btn {
+  min-height: 44px;
+  padding: 5px 4px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  touch-action: manipulation;
+}
+
+.seg-btn:hover {
+  color: var(--text);
+}
+
+.seg-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.seg-scale {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-btn.active {
+  background: var(--surface-hover);
+  border-color: rgba(77, 163, 255, 0.45);
+  color: var(--text);
+}
+
+.seg-btn.active .seg-scale {
+  color: var(--accent);
+}
+
+/* Deliberate technical scope panel */
+.scope-panel summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.scope-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary-tag {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.scope-panel ul {
+  margin: 10px 0 0;
+  padding: 10px 0 0 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.scope-panel code {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text);
+}
+
+/* Desktop workstation layout */
+@media (min-width: 960px) {
+  #app {
+    padding: 16px 24px 20px;
+    gap: 16px;
+  }
+
+  .lab-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 368px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  #viewport {
+    height: 490px;
+  }
+
+  .metric-num {
+    font-size: 1.55rem;
+  }
 }

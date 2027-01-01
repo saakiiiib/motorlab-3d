@@ -3,15 +3,136 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MotorLab 3D</title>
+    <title>MotorLab 3D — Maxon EC-4pole 30</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2310131a' stroke='%234da3ff' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23c8d2de'/%3E%3C/svg%3E" />
   </head>
   <body>
     <main id="app">
-      <header>
-        <h1>MotorLab 3D</h1>
-        <p>Interactive BLDC motor lab — Phase 1 placeholder scene.</p>
+      <header class="topbar">
+        <div class="brand">
+          <h1>MotorLab 3D</h1>
+          <span class="spec-chip">Maxon EC-4pole 30 · 24 V · 2p</span>
+        </div>
+        <span id="trip-badge" class="status-pill" data-state="running" role="status">RUNNING</span>
       </header>
-      <div id="viewport" aria-label="3D placeholder scene"></div>
+
+      <div class="lab-grid">
+        <section class="visual-column">
+          <div class="viewport-frame">
+            <div id="viewport" aria-label="3D BLDC rotor viewport"></div>
+            <div id="viewport-loading" class="viewport-loading" role="status">Loading 3D motor…</div>
+            <div id="aliasing-banner" class="aliasing-pill" role="status" hidden>
+              Too fast to see, use slow-mo
+            </div>
+            <div class="viewport-legend" aria-label="Rotor magnet polarity legend">
+              <span class="legend-item"><i class="swatch swatch-n"></i>N pole</span>
+              <span class="legend-item"><i class="swatch swatch-s"></i>S pole</span>
+            </div>
+            <div class="viewport-hint">Drag to orbit · +Z CCW</div>
+          </div>
+
+          <section class="panel plot-panel" aria-label="Winding current oscilloscope">
+            <div class="panel-head">
+              <h2>Winding current</h2>
+              <div class="meta-strip">
+                <span id="val-preset">Slow-mo · 1/500×</span>
+                <span class="meta-sep">·</span>
+                <span>t<sub>sim</sub> <strong id="val-sim-time">0.0 ms</strong></span>
+              </div>
+            </div>
+            <div id="current-plot" class="plot-host"></div>
+          </section>
+        </section>
+
+        <aside class="instrument-column">
+          <section id="telemetry-section" class="panel telemetry-panel" aria-label="Live telemetry">
+            <div class="telemetry-grid">
+              <div class="metric metric-primary">
+                <span class="metric-label">Winding T<sub>w</sub></span>
+                <div class="metric-value-row">
+                  <span id="val-tw" class="metric-num">25.0</span>
+                  <span class="metric-unit">°C</span>
+                </div>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Housing T<sub>h</sub></span>
+                <div class="metric-value-row">
+                  <span id="val-th" class="metric-num">25.0</span>
+                  <span class="metric-unit">°C</span>
+                </div>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Current i</span>
+                <div class="metric-value-row">
+                  <span id="val-current" class="metric-num">0.0</span>
+                  <span class="metric-unit">A</span>
+                </div>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Rotor speed</span>
+                <div class="metric-value-row">
+                  <span id="val-rpm" class="metric-num">0</span>
+                  <span class="metric-unit">rpm</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="thermal-gauge" aria-label="Winding temperature gauge up to 155 °C trip">
+              <div class="gauge-scale">
+                <span>25 °C</span>
+                <span>90 °C</span>
+                <span class="gauge-trip-label">155 °C TRIP</span>
+              </div>
+              <div class="gauge-track">
+                <div id="tw-bar-fill" class="gauge-fill" data-level="cool"></div>
+                <div class="gauge-marker" aria-hidden="true"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel controls-panel" aria-label="Simulation controls">
+            <div class="control-block">
+              <button id="btn-stall-demo" type="button" class="btn-trigger" aria-pressed="false">
+                <span class="trigger-dot" aria-hidden="true"></span>
+                <span id="btn-stall-demo-label">Stall demo</span>
+                <span class="trigger-sub">24 V · ~3 s trip</span>
+              </button>
+
+              <div class="secondary-actions">
+                <button id="btn-lock" type="button" class="btn-inst" aria-pressed="false">
+                  Lock rotor
+                </button>
+                <button id="btn-reset-trip" type="button" class="btn-inst" disabled>
+                  Reset trip
+                </button>
+                <button id="btn-cold-reset" type="button" class="btn-inst btn-subtle" title="Reset to cold 25 °C running state">
+                  Cold reset
+                </button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="block-label">Time scale</div>
+              <div id="speed-presets" class="segmented" role="group" aria-label="Speed presets"></div>
+            </div>
+          </section>
+
+          <details class="panel scope-panel">
+            <summary>
+              <span>Model scope &amp; assumptions</span>
+              <span class="summary-tag">Reduced-order ▾</span>
+            </summary>
+            <ul>
+              <li>Averaged q-axis ODE with derived sinusoidal phase currents (no PWM switching or FEA).</li>
+              <li>Ideal two-way drive with no current limit; real drives limit the ~235 A stall current.</li>
+              <li>Braking current flows back into the supply, which is assumed to absorb it.</li>
+              <li>Two-node lumped thermal model from datasheet time constants plus one fitted factor (<code>kh = 0.5</code>).</li>
+              <li>The 155 °C open-circuit trip is this lab's protection feature (datasheet max winding temperature).</li>
+              <li>The 6-coil stator &amp; 4-pole rotor model is a schematic teaching layout, not Maxon's internal mechanical construction.</li>
+            </ul>
+          </details>
+        </aside>
+      </div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
