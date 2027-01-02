@@ -241,3 +241,11 @@ Before Phase 1, the repo owner sets GitHub **Settings → Pages → Source** to 
 ## 10. Changes from v1.2 to v1.3
 
 - Allowed a single hand-made 3D model (`public/models/motor.glb`), generated reproducibly from `assets-src/blender/build_motor.py`, replacing purely procedural Three.js motor primitives for realistic PBR materials and wound-coil geometry while keeping all motion and thermal visuals strictly driven by exported physics state.
+
+---
+
+## v1.4 Additions (Phase 5)
+
+- **Color separation:** Rotor magnets use muted neutral nickel-plated metal with small N/S medallions; coil current uses warm amber (+I) and cyan/teal (−I) with crimson-red thermal glow so magnet polarity and coil current never clash.
+- **Start-up demo & Torque–Speed explainer:** Dedicated Start-up demo (cold 0 → 16,700 rpm at 24 V) paired with a live torque–speed line and moving operating-point dot showing why starting torque peaks at ω = 0 (no back-EMF ⇒ i = V/R).
+- **Back-EMF explainers:** Live voltage-budget bar (V = i·R + K·ω + L·di/dt) and per-phase back-EMF trace driven by a calibrated slotless 2D nonlinear FEA (`public/data/fea.json`, scripts in `fea/`). The runtime ODE keeps linear K, which the slotless FEA confirmed up to stall (3.24 vs 3.22 N·m).

@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { computeCoilVisual } from './coilColor';
+import { createFieldVisuals, type AirgapFieldSnapshot } from './fieldArrows';
 
 export interface RotorSceneObject {
   root: THREE.Group;
   ready: Promise<void>;
   setCutaway: (enabled: boolean) => void;
+  setFieldsVisible: (visible: boolean) => void;
+  setAirgapData: (snap: AirgapFieldSnapshot) => void;
   update: (
     thetaRad: number,
     coilCurrents: readonly [number, number, number, number, number, number],
     tWindingC: number,
     lockedRotor: boolean,
+    torqueNm: number,
   ) => void;
   dispose: () => void;
 }
@@ -228,6 +232,9 @@ export function createRotorMesh(
   caliper.group.visible = false;
   root.add(caliper.group);
 
+  const fields = createFieldVisuals();
+  root.add(fields.group);
+
   let modelGroup: THREE.Object3D | null = null;
   let rotorNode: THREE.Object3D | null = null;
   let housingFullNode: THREE.Object3D | null = null;
@@ -334,7 +341,7 @@ export function createRotorMesh(
     applyCutawayVisibility();
   };
 
-  const update: RotorSceneObject['update'] = (thetaRad, coilCurrents, tWindingC, lockedRotor) => {
+  const update: RotorSceneObject['update'] = (thetaRad, coilCurrents, tWindingC, lockedRotor, torqueNm) => {
     if (rotorNode) {
       // Positive ω -> increasing thetaRad -> counterclockwise about +Z.
       rotorNode.rotation.z = thetaRad;
@@ -348,6 +355,8 @@ export function createRotorMesh(
     caliper.lowerJaw.position.y = -jawOffset;
     caliper.shoeMat.emissive.setHex(lockedRotor ? 0x6b3a08 : 0x000000);
     caliper.shoeMat.emissiveIntensity = lockedRotor ? 0.38 : 0;
+
+    fields.update(thetaRad, coilCurrents[0], coilCurrents[1], coilCurrents[2], torqueNm, cutawayEnabled);
 
     for (let idx = 0; idx < coilMaterials.length; idx++) {
       const mat = coilMaterials[idx];
@@ -369,6 +378,7 @@ export function createRotorMesh(
     badgeTexN.dispose();
     badgeTexS.dispose();
     caliper.dispose();
+    fields.dispose();
     if (modelGroup) {
       modelGroup.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
@@ -380,5 +390,13 @@ export function createRotorMesh(
     }
   };
 
-  return { root, ready, setCutaway, update, dispose };
+  return {
+    root,
+    ready,
+    setCutaway,
+    setFieldsVisible: fields.setVisible,
+    setAirgapData: fields.setAirgapData,
+    update,
+    dispose,
+  };
 }

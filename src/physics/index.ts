@@ -24,3 +24,15 @@ export {
   isAliased,
 } from './presets';
 export type { SpeedPreset, SpeedPresetId } from './presets';
+export {
+  ARROW_CURRENT_THRESHOLD_A,
+  computeFieldArrows,
+  computeOperatingPoint,
+  computeVoltageBudget,
+  sampleFeaPhaseBemf,
+  type FeaBemfData,
+  type FieldArrowsSpec,
+  type OperatingPoint,
+  type RadialFieldArrow,
+  type VoltageBudget,
+} from './fieldVisuals';
