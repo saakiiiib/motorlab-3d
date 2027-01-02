@@ -24,11 +24,22 @@
             <div id="aliasing-banner" class="aliasing-pill" role="status" hidden>
               Too fast to see, use slow-mo
             </div>
-            <div class="viewport-legend" aria-label="Rotor magnet polarity legend">
-              <span class="legend-item"><i class="swatch swatch-n"></i>N pole</span>
-              <span class="legend-item"><i class="swatch swatch-s"></i>S pole</span>
+            <div class="viewport-legend" aria-label="Magnet and coil polarity legend">
+              <span class="legend-item"><i class="swatch swatch-n"></i>N / +I</span>
+              <span class="legend-item"><i class="swatch swatch-s"></i>S / −I</span>
             </div>
             <div class="viewport-hint">Drag to orbit · +Z CCW</div>
+            <div class="viewport-toolbar" aria-label="View controls">
+              <div class="view-seg" role="group" aria-label="Housing mode">
+                <button id="btn-cutaway" type="button" class="view-btn active" aria-pressed="true">Cutaway</button>
+                <button id="btn-full-housing" type="button" class="view-btn" aria-pressed="false">Full</button>
+              </div>
+              <div class="view-seg" role="group" aria-label="Camera angle">
+                <button id="btn-cam-iso" type="button" class="view-btn active" aria-pressed="true">Iso</button>
+                <button id="btn-cam-front" type="button" class="view-btn" aria-pressed="false">Front</button>
+                <button id="btn-cam-side" type="button" class="view-btn" aria-pressed="false">Side</button>
+              </div>
+            </div>
           </div>
 
           <section class="panel plot-panel" aria-label="Winding current oscilloscope">

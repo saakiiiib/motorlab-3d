@@ -1,10 +1,17 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { computeCoilVisual } from './coilColor';
 
 export interface RotorSceneObject {
   root: THREE.Group;
   ready: Promise<void>;
-  update: (thetaRad: number, tWindingC: number, lockedRotor: boolean) => void;
+  setCutaway: (enabled: boolean) => void;
+  update: (
+    thetaRad: number,
+    coilCurrents: readonly [number, number, number, number, number, number],
+    tWindingC: number,
+    lockedRotor: boolean,
+  ) => void;
   dispose: () => void;
 }
 
@@ -67,11 +74,13 @@ function buildFallbackRotor(): { group: THREE.Group; rotor: THREE.Group } {
  * Loads the Blender-built Maxon EC-4pole 30 GLB model (public/models/motor.glb)
  * and binds named nodes to physics state:
  * - Rotor: rotates counterclockwise about +Z from interpolated physics θ
- * - Coil_A1..C2: copper winding emissive ramp driven by tWinding (25..155 °C)
+ * - Housing_Cutaway / Housing_Full / Housing_Front: Phase 4 cutaway toggle
+ * - Coil_A1..C2: signed phase-current coloring (±30 A) + tWinding thermal glow (25..155 °C)
  * - LockClamp: moves radially inward when lockedRotor is true
- * - Housing_Front: hidden in Phase 3 so stator coils & 4-pole rotor are visible
  */
-export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallback') => void): RotorSceneObject {
+export function createRotorMesh(
+  onStatus?: (state: 'loading' | 'loaded' | 'fallback') => void,
+): RotorSceneObject {
   const root = new THREE.Group();
 
   const shadowTex = createContactShadowTexture();
@@ -88,10 +97,21 @@ export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallb
 
   let modelGroup: THREE.Object3D | null = null;
   let rotorNode: THREE.Object3D | null = null;
+  let housingFullNode: THREE.Object3D | null = null;
+  let housingFrontNode: THREE.Object3D | null = null;
+  let housingCutawayNode: THREE.Object3D | null = null;
   let lockClampNode: THREE.Object3D | null = null;
   let lockClampBaseY = 0.0158;
   let lockPadMat: THREE.MeshStandardMaterial | null = null;
-  const coilMaterials: THREE.MeshStandardMaterial[] = [];
+  let cutawayEnabled = true;
+
+  const coilMaterials: (THREE.MeshStandardMaterial | null)[] = [null, null, null, null, null, null];
+
+  const applyCutawayVisibility = (): void => {
+    if (housingCutawayNode) housingCutawayNode.visible = cutawayEnabled;
+    if (housingFullNode) housingFullNode.visible = !cutawayEnabled;
+    if (housingFrontNode) housingFrontNode.visible = !cutawayEnabled;
+  };
 
   onStatus?.('loading');
 
@@ -104,18 +124,15 @@ export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallb
       (gltf) => {
         const scene = gltf.scene;
         // Model is built to real Maxon EC-4pole 30 scale (30 mm OD = 0.030 m).
-        // Scale 100x -> 1.50 scene units radius for studio camera & orbit controls.
         scene.scale.setScalar(100);
         root.add(scene);
         modelGroup = scene;
 
         rotorNode = scene.getObjectByName('Rotor') ?? null;
-
-        // Phase 3 open-front view: hide removable Housing_Front (toggled in Phase 4 cutaway).
-        const housingFront = scene.getObjectByName('Housing_Front');
-        if (housingFront) {
-          housingFront.visible = false;
-        }
+        housingFullNode = scene.getObjectByName('Housing_Full') ?? null;
+        housingFrontNode = scene.getObjectByName('Housing_Front') ?? null;
+        housingCutawayNode = scene.getObjectByName('Housing_Cutaway') ?? null;
+        applyCutawayVisibility();
 
         lockClampNode = scene.getObjectByName('LockClamp') ?? null;
         if (lockClampNode) {
@@ -126,12 +143,12 @@ export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallb
           }
         }
 
-        for (const name of COIL_NAMES) {
-          const coilObj = scene.getObjectByName(name);
+        for (let idx = 0; idx < COIL_NAMES.length; idx++) {
+          const coilObj = scene.getObjectByName(COIL_NAMES[idx]);
           if (!coilObj) continue;
           coilObj.traverse((child) => {
             if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
-              coilMaterials.push(child.material);
+              coilMaterials[idx] = child.material;
             }
           });
         }
@@ -152,16 +169,18 @@ export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallb
     );
   });
 
-  const glowColor = new THREE.Color();
+  const setCutaway = (enabled: boolean): void => {
+    cutawayEnabled = enabled;
+    applyCutawayVisibility();
+  };
 
-  const update = (thetaRad: number, tWindingC: number, lockedRotor: boolean): void => {
+  const update: RotorSceneObject['update'] = (thetaRad, coilCurrents, tWindingC, lockedRotor) => {
     if (rotorNode) {
       // Positive ω -> increasing thetaRad -> counterclockwise about +Z.
       rotorNode.rotation.z = thetaRad;
     }
 
     if (lockClampNode) {
-      // Smoothly slide clamp inward along -Y when locked (in model meters: -1.8 mm).
       const targetY = lockedRotor ? lockClampBaseY - 0.0018 : lockClampBaseY + 0.0008;
       lockClampNode.position.y += (targetY - lockClampNode.position.y) * 0.3;
     }
@@ -171,23 +190,13 @@ export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallb
       lockPadMat.emissiveIntensity = lockedRotor ? 0.45 : 0;
     }
 
-    // Honest winding-temperature glow on the 6 copper coils: dark -> warm amber -> deep red (25..155 °C).
-    const heat = Math.min(Math.max((tWindingC - 25) / (155 - 25), 0), 1);
-    if (heat > 0.06) {
-      const r = 1.0;
-      const g = Math.max(0.08, 0.42 * (1 - heat * 0.85));
-      const b = 0.02;
-      glowColor.setRGB(r, g, b);
-      const intensity = Math.pow(heat, 1.8) * 2.2;
-      for (const mat of coilMaterials) {
-        mat.emissive.copy(glowColor);
-        mat.emissiveIntensity = intensity;
-      }
-    } else {
-      for (const mat of coilMaterials) {
-        mat.emissive.setRGB(0, 0, 0);
-        mat.emissiveIntensity = 0;
-      }
+    for (let idx = 0; idx < coilMaterials.length; idx++) {
+      const mat = coilMaterials[idx];
+      if (!mat) continue;
+      const vis = computeCoilVisual(coilCurrents[idx], tWindingC);
+      mat.color.setRGB(vis.baseRgb[0], vis.baseRgb[1], vis.baseRgb[2]);
+      mat.emissive.setRGB(vis.emissiveRgb[0], vis.emissiveRgb[1], vis.emissiveRgb[2]);
+      mat.emissiveIntensity = vis.emissiveIntensity;
     }
   };
 
@@ -206,5 +215,5 @@ export function createRotorMesh(onStatus?: (state: 'loading' | 'loaded' | 'fallb
     }
   };
 
-  return { root, ready, update, dispose };
+  return { root, ready, setCutaway, update, dispose };
 }

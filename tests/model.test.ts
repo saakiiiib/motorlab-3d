@@ -15,6 +15,9 @@ const REQUIRED_NODES = [
   'Coil_B2',
   'Coil_C2',
   'Housing',
+  'Housing_Full',
+  'Housing_Cutaway',
+  'Housing_Cutaway_Caps',
   'Housing_Front',
   'LockClamp',
 ] as const;

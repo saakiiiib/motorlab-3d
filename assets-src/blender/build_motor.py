@@ -313,6 +313,102 @@ def add_cylinder_along_z(bm, radius, z0, z1, cx=0.0, cy=0.0, segs=20):
     bmesh.ops.translate(bm, vec=(cx, cy, (z0 + z1) * 0.5), verts=res["verts"])
 
 
+
+
+def build_housing_cutaway(r_in=0.0137, r_out=0.0150, z_rear=-0.032, z_cut=-0.014, z_front=0.032, cut_start_deg=-15.0, cut_end_deg=95.0):
+    """
+    Build a solid 110° quarter-section cutaway of the smooth cylindrical housing can
+    plus separate watertight cross-section cap faces so the cut wall never looks hollow.
+    """
+    bm_body = bmesh.new()
+    bm_caps = bmesh.new()
+
+    # 1. Rear closed 360° section (z_rear .. z_cut) including rear Ø16×2.1 mm pilot boss
+    rear_profile = [
+        (0.0030, z_rear - 0.0021),
+        (0.0077, z_rear - 0.0021),
+        (0.0080, z_rear - 0.0018),
+        (0.0080, z_rear),
+        (r_out - 0.00045, z_rear),
+        (r_out, z_rear + 0.00045),
+        (r_out, -0.0242),
+        (r_out - 0.0002, -0.0240),
+        (r_out - 0.0002, -0.0236),
+        (r_out, -0.0234),
+        (r_out, z_cut),
+        (r_in, z_cut),
+        (r_in, -0.0265),
+        (0.0030, -0.0265),
+    ]
+    add_lathe_profile(bm_body, rear_profile, segments=56, close_loop=True)
+
+    # 2. Front 250° open-window barrel arc (from cut_end_deg around to cut_start_deg + 360)
+    a_start = math.radians(cut_end_deg)
+    a_end = math.radians(cut_start_deg + 360.0)
+    arc_segs = 44
+
+    # Outer & inner wall vertices at z_cut, z_front - chamfer, z_front
+    ch = 0.00045
+    ring_specs = [
+        (r_out, z_cut),
+        (r_out, z_front - ch),
+        (r_out - ch, z_front),
+        (r_in + 0.0001, z_front),
+        (r_in, z_front - 0.0003),
+        (r_in, z_cut),
+    ]
+    # Build grid of vertices: rings[ring_i][seg_j]
+    rings = []
+    for r_val, z_val in ring_specs:
+        row = []
+        for j in range(arc_segs + 1):
+            a = a_start + (a_end - a_start) * (j / arc_segs)
+            row.append(bm_body.verts.new((r_val * math.cos(a), r_val * math.sin(a), z_val)))
+        rings.append(row)
+
+    n_rings = len(rings)
+    for ri in range(n_rings - 1):
+        r0 = rings[ri]
+        r1 = rings[ri + 1]
+        for j in range(arc_segs):
+            bm_body.faces.new((r0[j], r0[j + 1], r1[j + 1], r1[j]))
+
+    bmesh.ops.recalc_face_normals(bm_body, faces=bm_body.faces)
+
+    # 3. Solid watertight cross-section caps (bm_caps) on both axial cut planes + back step wall
+    # Radial cut cap at a_start (cut_end_deg = +95°) and a_end (cut_start_deg = -15°)
+    for ang, flip in ((a_start, False), (a_end, True)):
+        ca, sa = math.cos(ang), math.sin(ang)
+        pts = [
+            (r_out * ca, r_out * sa, z_cut),
+            (r_out * ca, r_out * sa, z_front - ch),
+            ((r_out - ch) * ca, (r_out - ch) * sa, z_front),
+            ((r_in + 0.0001) * ca, (r_in + 0.0001) * sa, z_front),
+            (r_in * ca, r_in * sa, z_front - 0.0003),
+            (r_in * ca, r_in * sa, z_cut),
+        ]
+        verts = [bm_caps.verts.new(p) for p in pts]
+        if flip:
+            verts.reverse()
+        bm_caps.faces.new(verts)
+
+    # Back-step axial cap at z = z_cut across the cutaway window (cut_start_deg .. cut_end_deg)
+    win_a0 = math.radians(cut_start_deg)
+    win_a1 = math.radians(cut_end_deg)
+    win_segs = 18
+    in_v, out_v = [], []
+    for j in range(win_segs + 1):
+        a = win_a0 + (win_a1 - win_a0) * (j / win_segs)
+        ca, sa = math.cos(a), math.sin(a)
+        in_v.append(bm_caps.verts.new((r_in * ca, r_in * sa, z_cut)))
+        out_v.append(bm_caps.verts.new((r_out * ca, r_out * sa, z_cut)))
+    for j in range(win_segs):
+        bm_caps.faces.new((in_v[j], out_v[j], out_v[j + 1], in_v[j + 1]))
+
+    bmesh.ops.recalc_face_normals(bm_caps, faces=bm_caps.faces)
+    return bm_body, bm_caps
+
+
 def build_motor():
     clear_scene()
 
@@ -320,6 +416,7 @@ def build_motor():
     # Satin brushed aluminum/stainless housing (no mirror chrome!)
     mat_housing = make_material("SatinAluminumCan", (0.44, 0.47, 0.51), metallic=0.88, roughness=0.33)
     mat_housing_seam = make_material("HousingEngravedBand", (0.14, 0.16, 0.19), metallic=0.70, roughness=0.46)
+    mat_cutaway_cap = make_material("CutawaySectionCap", (0.24, 0.27, 0.31), metallic=0.82, roughness=0.42)
     mat_housing_front = make_material("FrontFlangeAlum", (0.48, 0.51, 0.55), metallic=0.88, roughness=0.30)
     mat_tapped_hole = make_material("TappedHoleDark", (0.035, 0.04, 0.048), metallic=0.55, roughness=0.55)
 
@@ -455,8 +552,9 @@ def build_motor():
         bm_coil = build_wound_coil_bm(math.radians(deg), z_center=0.003, half_z=0.0215)
         link_mesh(c_name, bm_coil, c_mat, parent=stator_root, smooth=True)
 
-    # --- 3. HOUSING (smooth cylindrical Ø30 mm × 64 mm satin-aluminum can, NO bellows!) ---
+    # --- 3. HOUSING (smooth cylindrical Ø30 mm × 64 mm satin-aluminum can + solid capped cutaway) ---
     housing_root = create_empty("Housing")
+    housing_full = create_empty("Housing_Full", parent=housing_root)
 
     bm_can = bmesh.new()
     can_profile = [
@@ -490,7 +588,7 @@ def build_motor():
     ]
     add_lathe_profile(bm_can, can_profile, segments=56, close_loop=True)
     bmesh.ops.recalc_face_normals(bm_can, faces=bm_can.faces)
-    link_mesh("Housing_Can", bm_can, mat_housing, parent=housing_root, smooth=True, edge_split=True)
+    link_mesh("Housing_Can", bm_can, mat_housing, parent=housing_full, smooth=True, edge_split=True)
 
     # Two crisp thin laser-engraved ring lines framing the mid-barrel spec zone
     bm_band = bmesh.new()
@@ -503,7 +601,7 @@ def build_motor():
         ]
         add_lathe_profile(bm_band, ring_prof, segments=56, close_loop=True)
     bmesh.ops.recalc_face_normals(bm_band, faces=bm_band.faces)
-    link_mesh("Housing_LabelBand", bm_band, mat_housing_seam, parent=housing_root, smooth=True, edge_split=True)
+    link_mesh("Housing_LabelBand", bm_band, mat_housing_seam, parent=housing_full, smooth=True, edge_split=True)
 
     # Rear cable exit: neat black rubber strain-relief gland at bottom-rear (-Y, z=-0.032) + multi-lead bundle
     bm_grommet = bmesh.new()
@@ -563,7 +661,12 @@ def build_motor():
         hx = 0.0142 * math.cos(a)
         hy = 0.0142 * math.sin(a)
         add_cylinder_along_z(bm_rim_holes, 0.00055, Z_FRONT - 0.0004, Z_FRONT + 0.00003, cx=hx, cy=hy, segs=14)
-    link_mesh("Housing_RimAlignHoles", bm_rim_holes, mat_tapped_hole, parent=housing_root, smooth=True)
+    link_mesh("Housing_RimAlignHoles", bm_rim_holes, mat_tapped_hole, parent=housing_full, smooth=True)
+
+    # Quarter-section cutaway housing with watertight cross-section caps (Phase 4)
+    bm_cut_body, bm_cut_caps = build_housing_cutaway()
+    cutaway_obj = link_mesh("Housing_Cutaway", bm_cut_body, mat_housing, parent=housing_root, smooth=True, edge_split=True)
+    link_mesh("Housing_Cutaway_Caps", bm_cut_caps, mat_cutaway_cap, parent=cutaway_obj, smooth=False)
 
     # --- 5. LOCK CLAMP (low-profile machined caliper at 12 o'clock on front rim) ---
     lock_clamp = create_empty("LockClamp", location=(0.0, 0.0158, 0.0255))
@@ -609,9 +712,9 @@ def export_glb(out_path):
 
 def render_preview(preview_path, housing_front_root):
     os.makedirs(os.path.dirname(preview_path), exist_ok=True)
-    # Hide Housing_Front children in preview so we inspect the Phase 3 open-front view
+    # Hide Housing_Front & Housing_Full in preview so we inspect the Phase 4 capped cutaway
     for obj in bpy.data.objects:
-        if obj == housing_front_root or obj.parent == housing_front_root:
+        if obj == housing_front_root or obj.parent == housing_front_root or obj.name == "Housing_Full" or (obj.parent and obj.parent.name == "Housing_Full"):
             obj.hide_render = True
 
     scene = bpy.context.scene
