@@ -42,6 +42,7 @@
               <div class="view-seg" role="group" aria-label="Housing mode">
                 <button id="btn-cutaway" type="button" class="view-btn active" aria-pressed="true">Cutaway</button>
                 <button id="btn-full-housing" type="button" class="view-btn" aria-pressed="false">Full</button>
+                <button id="btn-fields" type="button" class="view-btn active" aria-pressed="true" title="Toggle stator field arrows, torque arrow, and air-gap |B| overlay">Fields</button>
               </div>
               <div class="view-seg" role="group" aria-label="Camera angle">
                 <button id="btn-cam-iso" type="button" class="view-btn active" aria-pressed="true">Iso</button>
@@ -61,6 +62,35 @@
               </div>
             </div>
             <div id="current-plot" class="plot-host"></div>
+          </section>
+
+          <section class="panel explainers-panel" aria-label="Starting torque and back-EMF explainers">
+            <div class="explainers-grid">
+              <div class="explainer-card">
+                <div class="explainer-head">
+                  <h3>Starting torque &amp; T–ω curve</h3>
+                  <span id="ts-readout" class="explainer-val">0.00 N·m @ 0 rpm</span>
+                </div>
+                <canvas id="ts-curve-canvas" class="mini-canvas" width="280" height="118"></canvas>
+                <p class="explainer-caption">
+                  At ω = 0 there is no back-EMF (K·ω = 0), so i = V/R gives peak starting torque (3.22 N·m).
+                </p>
+              </div>
+
+              <div class="explainer-card">
+                <div class="explainer-head">
+                  <h3>Back-EMF &amp; voltage budget</h3>
+                  <span id="bemf-readout" class="explainer-val">eA 0.0 · eB 0.0 · eC 0.0 V</span>
+                </div>
+                <div class="vb-track" aria-label="Voltage budget V = iR + Kω">
+                  <div id="vb-seg-res" class="vb-seg vb-res" title="Resistive drop i·R"></div>
+                  <div id="vb-seg-emf" class="vb-seg vb-emf" title="Back-EMF K·ω"></div>
+                  <div id="vb-seg-ind" class="vb-seg vb-ind" title="Inductive L·di/dt"></div>
+                </div>
+                <div id="vb-readout" class="vb-readout">V=24.0 V | i·R 0.0 V + K·ω 0.0 V</div>
+                <canvas id="bemf-trace-canvas" class="mini-canvas" width="280" height="86"></canvas>
+              </div>
+            </div>
           </section>
         </section>
 
@@ -112,15 +142,25 @@
 
           <section class="panel controls-panel" aria-label="Simulation controls">
             <div class="control-block">
-              <button id="btn-stall-demo" type="button" class="btn-trigger" aria-pressed="false">
-                <span class="trigger-dot" aria-hidden="true"></span>
-                <span id="btn-stall-demo-label">Stall demo</span>
-                <span class="trigger-sub">24 V · ~3 s trip</span>
-              </button>
+              <div class="demo-triggers">
+                <button id="btn-startup-demo" type="button" class="btn-trigger btn-startup" aria-pressed="false">
+                  <span class="trigger-dot trigger-dot-start" aria-hidden="true"></span>
+                  <span>Start-up demo</span>
+                  <span class="trigger-sub">0→16.7k rpm</span>
+                </button>
+                <button id="btn-stall-demo" type="button" class="btn-trigger" aria-pressed="false">
+                  <span class="trigger-dot" aria-hidden="true"></span>
+                  <span id="btn-stall-demo-label">Stall demo</span>
+                  <span class="trigger-sub">24 V · ~3 s trip</span>
+                </button>
+              </div>
 
               <div class="secondary-actions">
                 <button id="btn-lock" type="button" class="btn-inst" aria-pressed="false">
                   Lock rotor
+                </button>
+                <button id="btn-brake" type="button" class="btn-inst" aria-pressed="false" title="Set effective supply voltage to 0 V for regenerative braking">
+                  Brake (0 V)
                 </button>
                 <button id="btn-reset-trip" type="button" class="btn-inst" disabled>
                   Reset trip
@@ -143,7 +183,7 @@
               <span class="summary-tag">Reduced-order ▾</span>
             </summary>
             <ul>
-              <li>Averaged q-axis ODE with derived sinusoidal phase currents (no PWM switching or FEA).</li>
+              <li>Averaged q-axis ODE with linear K (no PWM switching). Per-phase back-EMF trace and air-gap |B| overlay come from a slotless 2D nonlinear FEA whose internal geometry is estimated and calibrated to the datasheet K (+0.62%, confirming negligible saturation up to stall: 3.24 vs 3.22 N·m).</li>
               <li>Ideal two-way drive with no current limit; real drives limit the ~235 A stall current.</li>
               <li>Braking current flows back into the supply, which is assumed to absorb it.</li>
               <li>Two-node lumped thermal model from datasheet time constants plus one fitted factor (<code>kh = 0.5</code>).</li>

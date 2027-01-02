@@ -715,3 +715,119 @@ body {
     display: none;
   }
 }
+
+/* Phase 5: Field visuals, start-up & back-EMF explainers */
+.demo-triggers {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.btn-startup {
+  border-color: rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.btn-startup:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.trigger-dot-start {
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+}
+
+.explainers-panel {
+  padding: 12px 14px;
+}
+
+.explainers-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 720px) {
+  .explainers-grid {
+    grid-template-columns: 1fr;
+  }
+  .demo-triggers {
+    grid-template-columns: 1fr;
+  }
+}
+
+.explainer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.explainer-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.explainer-head h3 {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #9aa4b2);
+}
+
+.explainer-val {
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text, #e6edf3);
+}
+
+.mini-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+  background: rgba(11, 14, 19, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.explainer-caption {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--text-muted, #9aa4b2);
+}
+
+.vb-track {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.15);
+}
+
+.vb-seg {
+  height: 100%;
+  transition: width 60ms linear;
+}
+
+.vb-res {
+  background: #f59e0b;
+}
+
+.vb-emf {
+  background: #38bdf8;
+}
+
+.vb-ind {
+  background: #a78bfa;
+}
+
+.vb-readout {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted, #9aa4b2);
+}

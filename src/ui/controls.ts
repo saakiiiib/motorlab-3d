@@ -13,8 +13,11 @@ export interface ControlCallbacks {
   onToggleLock: () => void;
   onResetTrip: () => void;
   onColdReset: () => void;
+  onStartStartupDemo: () => void;
   onStartStallDemo: () => void;
+  onToggleBrake: () => void;
   onSetCutaway: (enabled: boolean) => void;
+  onToggleFields: () => void;
   onSelectCamera: (preset: CameraPresetId) => void;
 }
 
@@ -29,6 +32,7 @@ export interface UIHandle {
     aliased: boolean;
     stallDemoActive: boolean;
     cutawayEnabled: boolean;
+    fieldsVisible: boolean;
     cameraPreset: CameraPresetId;
   }) => void;
 }
@@ -54,15 +58,18 @@ function formatSimTime(seconds: number): string {
 }
 
 export function createControls(callbacks: ControlCallbacks): UIHandle {
+  const startupDemoBtn = getEl<HTMLButtonElement>('btn-startup-demo');
   const stallDemoBtn = getEl<HTMLButtonElement>('btn-stall-demo');
   const stallDemoLabel = getEl<HTMLElement>('btn-stall-demo-label');
   const lockBtn = getEl<HTMLButtonElement>('btn-lock');
+  const brakeBtn = getEl<HTMLButtonElement>('btn-brake');
   const resetTripBtn = getEl<HTMLButtonElement>('btn-reset-trip');
   const coldResetBtn = getEl<HTMLButtonElement>('btn-cold-reset');
   const presetGroup = getEl<HTMLElement>('speed-presets');
 
   const cutawayBtn = getEl<HTMLButtonElement>('btn-cutaway');
   const fullHousingBtn = getEl<HTMLButtonElement>('btn-full-housing');
+  const fieldsBtn = getEl<HTMLButtonElement>('btn-fields');
   const camButtons: Record<CameraPresetId, HTMLButtonElement> = {
     iso: getEl<HTMLButtonElement>('btn-cam-iso'),
     front: getEl<HTMLButtonElement>('btn-cam-front'),
@@ -94,13 +101,16 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
     presetButtons.set(preset.id, btn);
   }
 
+  startupDemoBtn.addEventListener('click', () => callbacks.onStartStartupDemo());
   stallDemoBtn.addEventListener('click', () => callbacks.onStartStallDemo());
   lockBtn.addEventListener('click', () => callbacks.onToggleLock());
+  brakeBtn.addEventListener('click', () => callbacks.onToggleBrake());
   resetTripBtn.addEventListener('click', () => callbacks.onResetTrip());
   coldResetBtn.addEventListener('click', () => callbacks.onColdReset());
 
   cutawayBtn.addEventListener('click', () => callbacks.onSetCutaway(true));
   fullHousingBtn.addEventListener('click', () => callbacks.onSetCutaway(false));
+  fieldsBtn.addEventListener('click', () => callbacks.onToggleFields());
   for (const id of ['iso', 'front', 'side'] as const) {
     camButtons[id].addEventListener('click', () => callbacks.onSelectCamera(id));
   }
@@ -125,6 +135,7 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
     aliased,
     stallDemoActive,
     cutawayEnabled,
+    fieldsVisible,
     cameraPreset,
   }) => {
     const preset = getSpeedPreset(presetId);
@@ -139,6 +150,8 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
     cutawayBtn.setAttribute('aria-pressed', String(cutawayEnabled));
     fullHousingBtn.classList.toggle('active', !cutawayEnabled);
     fullHousingBtn.setAttribute('aria-pressed', String(!cutawayEnabled));
+    fieldsBtn.classList.toggle('active', fieldsVisible);
+    fieldsBtn.setAttribute('aria-pressed', String(fieldsVisible));
 
     for (const id of ['iso', 'front', 'side'] as const) {
       const active = id === cameraPreset;
@@ -153,6 +166,11 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
     lockBtn.classList.toggle('active', inputs.lockedRotor);
     lockBtn.setAttribute('aria-pressed', String(inputs.lockedRotor));
     lockBtn.textContent = inputs.lockedRotor ? 'Unlock rotor' : 'Lock rotor';
+
+    const braking = inputs.duty === 0;
+    brakeBtn.classList.toggle('active', braking);
+    brakeBtn.setAttribute('aria-pressed', String(braking));
+    brakeBtn.textContent = braking ? 'Drive (24 V)' : 'Brake (0 V)';
 
     resetTripBtn.disabled = !state.tripped;
     resetTripBtn.classList.toggle('ready', state.tripped);
