@@ -150,7 +150,7 @@ body {
 .viewport-legend {
   position: absolute;
   left: 10px;
-  bottom: 8px;
+  bottom: 58px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -177,12 +177,40 @@ body {
   border-radius: 2px;
 }
 
+.legend-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim, #7c8596);
+}
+
+.legend-sep {
+  color: var(--text-dim, #7c8596);
+  opacity: 0.6;
+}
+
 .swatch-n {
-  background: #8a4345;
+  background: #c4383e;
+  border-radius: 50%;
 }
 
 .swatch-s {
-  background: #3d6085;
+  background: #386cc4;
+  border-radius: 50%;
+}
+
+.swatch-pos {
+  background: #f59e0b;
+}
+
+.swatch-neg {
+  background: #14b8a6;
 }
 
 .viewport-loading {
@@ -205,7 +233,7 @@ body {
 .viewport-hint {
   position: absolute;
   right: 10px;
-  bottom: 10px;
+  bottom: 60px;
   font-family: var(--mono);
   font-size: 0.66rem;
   color: var(--text-dim);
@@ -227,6 +255,52 @@ body {
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.viewport-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.view-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 6px;
+  background: var(--surface-recessed);
+  border: 1px solid var(--border);
+}
+
+.view-btn {
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.view-btn:hover {
+  color: var(--text);
+}
+
+.view-btn.active {
+  background: var(--surface-hover);
+  border-color: rgba(77, 163, 255, 0.45);
+  color: var(--text);
 }
 
 /* Panels */
@@ -633,5 +707,11 @@ body {
 
   .metric-num {
     font-size: 1.55rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .viewport-hint {
+    display: none;
   }
 }

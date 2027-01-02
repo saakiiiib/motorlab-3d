@@ -14,7 +14,7 @@ import {
   type MotorInputs,
   type SpeedPresetId,
 } from './physics';
-import { createScene } from './scene/setup';
+import { createScene, type CameraPresetId } from './scene/setup';
 import { createCurrentPlot } from './plots/plots';
 import { PLOT_SAMPLE_INTERVAL } from './plots/ringBuffer';
 import { createControls } from './ui/controls';
@@ -42,6 +42,8 @@ let inputs: MotorInputs = { ...DEFAULT_INPUTS };
 let presetId: SpeedPresetId = DEFAULT_PRESET_ID;
 let clock = createClock({ ...ZERO_STATE });
 let stallDemoActive = false;
+let cutawayEnabled = true;
+let cameraPreset: CameraPresetId = 'iso';
 
 let screenTime = 0;
 let plotAccumulator = 0;
@@ -81,8 +83,6 @@ const ui = createControls({
     currentPlot.pushSample(0, 0);
   },
   onStartStallDemo() {
-    // Blueprint section 5: reset to cold motor, 24 V, duty 1, load 0, lock rotor, select Stall.
-    // When it trips, switch to Real.
     stallDemoActive = true;
     inputs = { ...STALL_DEMO_INPUTS };
     presetId = 'stall';
@@ -94,9 +94,16 @@ const ui = createControls({
     currentPlot.reset();
     currentPlot.pushSample(0, 0);
   },
+  onSetCutaway(enabled) {
+    cutawayEnabled = enabled;
+    sceneSetup.motor.setCutaway(enabled);
+  },
+  onSelectCamera(preset) {
+    cameraPreset = preset;
+    sceneSetup.setCameraPreset(preset);
+  },
 });
 
-// Seed initial point at t = 0.
 currentPlot.pushSample(0, clock.state.i);
 
 sceneSetup.renderer.setAnimationLoop((nowMs: number) => {
@@ -108,11 +115,9 @@ sceneSetup.renderer.setAnimationLoop((nowMs: number) => {
   const timeScale = getSpeedPreset(presetId).timeScale;
   clock = advanceFrame(clock, inputs, frameTimeSec, timeScale);
 
-  // Sample screen time first so trip marker aligns accurately on the plot x-axis.
   const dtScreen = frameTimeSec > 0 ? Math.min(frameTimeSec, 0.1) : 0;
   screenTime += dtScreen;
 
-  // On trip transition: flash instrument alert, mark trip line on plot, and switch Stall demo to Real (1x).
   if (!wasTripped && clock.state.tripped) {
     ui.triggerTripFlash();
     currentPlot.markTrip(screenTime);
@@ -139,8 +144,14 @@ sceneSetup.renderer.setAnimationLoop((nowMs: number) => {
 
   const outputs = computeOutputs(clock.state);
 
-  // Update 3D rotor from physics state (no faked visuals).
-  sceneSetup.motor.update(renderTheta, clock.state.tWinding, inputs.lockedRotor);
+  // Update 3D rotor, 6 coils (signed ia/ib/ic + Tw glow), and lock clamp from physics state.
+  sceneSetup.motor.update(
+    renderTheta,
+    outputs.coilCurrents,
+    clock.state.tWinding,
+    inputs.lockedRotor,
+  );
+  sceneSetup.stepCamera(dtScreen);
   sceneSetup.controls.update();
   sceneSetup.renderer.render(sceneSetup.scene, sceneSetup.camera);
 
@@ -152,5 +163,7 @@ sceneSetup.renderer.setAnimationLoop((nowMs: number) => {
     simTime: clock.simTime,
     aliased,
     stallDemoActive,
+    cutawayEnabled,
+    cameraPreset,
   });
 });

@@ -6,6 +6,7 @@ import {
   type MotorState,
   type SpeedPresetId,
 } from '../physics';
+import type { CameraPresetId } from '../scene/setup';
 
 export interface ControlCallbacks {
   onSelectPreset: (preset: SpeedPresetId) => void;
@@ -13,6 +14,8 @@ export interface ControlCallbacks {
   onResetTrip: () => void;
   onColdReset: () => void;
   onStartStallDemo: () => void;
+  onSetCutaway: (enabled: boolean) => void;
+  onSelectCamera: (preset: CameraPresetId) => void;
 }
 
 export interface UIHandle {
@@ -25,6 +28,8 @@ export interface UIHandle {
     simTime: number;
     aliased: boolean;
     stallDemoActive: boolean;
+    cutawayEnabled: boolean;
+    cameraPreset: CameraPresetId;
   }) => void;
 }
 
@@ -56,6 +61,14 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
   const coldResetBtn = getEl<HTMLButtonElement>('btn-cold-reset');
   const presetGroup = getEl<HTMLElement>('speed-presets');
 
+  const cutawayBtn = getEl<HTMLButtonElement>('btn-cutaway');
+  const fullHousingBtn = getEl<HTMLButtonElement>('btn-full-housing');
+  const camButtons: Record<CameraPresetId, HTMLButtonElement> = {
+    iso: getEl<HTMLButtonElement>('btn-cam-iso'),
+    front: getEl<HTMLButtonElement>('btn-cam-front'),
+    side: getEl<HTMLButtonElement>('btn-cam-side'),
+  };
+
   const aliasingBanner = getEl<HTMLElement>('aliasing-banner');
   const telemetrySection = getEl<HTMLElement>('telemetry-section');
   const tripBadge = getEl<HTMLElement>('trip-badge');
@@ -67,7 +80,6 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
   const presetValue = getEl<HTMLElement>('val-preset');
   const simTimeValue = getEl<HTMLElement>('val-sim-time');
 
-  // Build segmented time-scale control from blueprint section 5 table.
   const presetButtons = new Map<SpeedPresetId, HTMLButtonElement>();
   presetGroup.innerHTML = '';
   for (const preset of SPEED_PRESETS) {
@@ -86,6 +98,12 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
   lockBtn.addEventListener('click', () => callbacks.onToggleLock());
   resetTripBtn.addEventListener('click', () => callbacks.onResetTrip());
   coldResetBtn.addEventListener('click', () => callbacks.onColdReset());
+
+  cutawayBtn.addEventListener('click', () => callbacks.onSetCutaway(true));
+  fullHousingBtn.addEventListener('click', () => callbacks.onSetCutaway(false));
+  for (const id of ['iso', 'front', 'side'] as const) {
+    camButtons[id].addEventListener('click', () => callbacks.onSelectCamera(id));
+  }
 
   let flashTimer: number | null = null;
   const triggerTripFlash = (): void => {
@@ -106,6 +124,8 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
     simTime,
     aliased,
     stallDemoActive,
+    cutawayEnabled,
+    cameraPreset,
   }) => {
     const preset = getSpeedPreset(presetId);
 
@@ -113,6 +133,17 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
       const active = id === presetId;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
+    }
+
+    cutawayBtn.classList.toggle('active', cutawayEnabled);
+    cutawayBtn.setAttribute('aria-pressed', String(cutawayEnabled));
+    fullHousingBtn.classList.toggle('active', !cutawayEnabled);
+    fullHousingBtn.setAttribute('aria-pressed', String(!cutawayEnabled));
+
+    for (const id of ['iso', 'front', 'side'] as const) {
+      const active = id === cameraPreset;
+      camButtons[id].classList.toggle('active', active);
+      camButtons[id].setAttribute('aria-pressed', String(active));
     }
 
     stallDemoBtn.classList.toggle('demo-running', stallDemoActive);
@@ -128,7 +159,6 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
 
     aliasingBanner.hidden = !aliased;
 
-    // Temperature readouts & calibrated thermal bar (25 °C -> 155 °C trip).
     twValue.textContent = state.tWinding.toFixed(1);
     thValue.textContent = state.tHousing.toFixed(1);
     const pct = Math.min(Math.max(((state.tWinding - 25) / (155 - 25)) * 100, 0), 100);
@@ -140,7 +170,6 @@ export function createControls(callbacks: ControlCallbacks): UIHandle {
           ? 'warn'
           : 'cool';
 
-    // Honest machine-state badge reflecting actual operating condition.
     if (state.tripped) {
       tripBadge.textContent = state.tWinding < 150 ? 'TRIPPED · COOLING' : 'TRIPPED · OPEN CIRCUIT';
       tripBadge.dataset.state = 'tripped';
