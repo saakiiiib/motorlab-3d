@@ -14,9 +14,11 @@ export interface CoilVisual {
   emissiveIntensity: number;
 }
 
-const COPPER_BASE: readonly [number, number, number] = [0.48, 0.18, 0.06];
-const POS_TINT: readonly [number, number, number] = [0.76, 0.07, 0.05];
-const NEG_TINT: readonly [number, number, number] = [0.05, 0.26, 0.76];
+// Neutral enameled copper base (0 A, 25 °C)
+const COPPER_BASE: readonly [number, number, number] = [0.46, 0.21, 0.08];
+// Distinct from magnet N/S red/blue: warm amber-orange for +I, crisp cyan-teal for -I
+const POS_TINT: readonly [number, number, number] = [0.92, 0.50, 0.05];
+const NEG_TINT: readonly [number, number, number] = [0.04, 0.68, 0.74];
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(Math.max(v, lo), hi);
@@ -28,8 +30,9 @@ function lerp(a: number, b: number, t: number): number {
 
 /**
  * Map signed coil current (A) and winding temperature (°C) to honest PBR coil colors:
- * - Positive current shifts toward red, negative toward blue (full color at ±30 A).
- * - Winding temperature ramps warm copper-amber -> red emissive from 25 °C to 155 °C.
+ * - Positive current shifts toward warm amber/orange, negative toward cyan/teal (full at ±30 A).
+ * - Winding temperature ramps incandescent crimson-red emissive from 25 °C to 155 °C so
+ *   thermal glow stays clearly distinct from +I amber.
  */
 export function computeCoilVisual(coilCurrentA: number, tWindingC: number): CoilVisual {
   const polarity = clamp(coilCurrentA / COIL_FULL_CURRENT_A, -1, 1);
@@ -37,23 +40,23 @@ export function computeCoilVisual(coilCurrentA: number, tWindingC: number): Coil
   const heat = clamp((tWindingC - 25) / (155 - 25), 0, 1);
 
   const target = polarity >= 0 ? POS_TINT : NEG_TINT;
-  const blend = mag * 0.72;
+  const blend = mag * 0.74;
   const baseRgb: [number, number, number] = [
     lerp(COPPER_BASE[0], target[0], blend),
     lerp(COPPER_BASE[1], target[1], blend),
     lerp(COPPER_BASE[2], target[2], blend),
   ];
 
-  // Signed-current emissive makes commutation clearly legible in slow-mo even at 25 °C.
-  const curStrength = mag * 0.48;
-  const curR = polarity >= 0 ? 0.92 : 0.05;
-  const curG = polarity >= 0 ? 0.06 : 0.30;
-  const curB = polarity >= 0 ? 0.04 : 0.96;
+  // Signed-current emissive makes commutation legible in slow-mo even at 25 °C.
+  const curStrength = mag * 0.52;
+  const curR = polarity >= 0 ? 1.0 : 0.04;
+  const curG = polarity >= 0 ? 0.56 : 0.82;
+  const curB = polarity >= 0 ? 0.05 : 0.88;
 
-  // Thermal copper glow dominates as tWinding climbs toward 155 °C (and remains while cooling after trip).
-  const heatStrength = heat > 0.05 ? Math.pow(heat, 1.7) * 2.1 : 0;
+  // Thermal glow shifts toward deep incandescent crimson-red (distinct from +I amber).
+  const heatStrength = heat > 0.05 ? Math.pow(heat, 1.65) * 2.2 : 0;
   const heatR = 1.0;
-  const heatG = Math.max(0.08, 0.44 * (1 - heat * 0.85));
+  const heatG = Math.max(0.05, 0.24 * (1 - heat * 0.8));
   const heatB = 0.02;
 
   const totalStrength = curStrength + heatStrength;
@@ -80,6 +83,6 @@ export function computeCoilVisual(coilCurrentA: number, tWindingC: number): Coil
     heat,
     baseRgb,
     emissiveRgb,
-    emissiveIntensity: Math.min(totalStrength, 2.4),
+    emissiveIntensity: Math.min(totalStrength, 2.5),
   };
 }

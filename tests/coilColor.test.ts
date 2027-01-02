@@ -10,7 +10,7 @@ describe('computeCoilVisual', () => {
     expect(v.emissiveIntensity).toBe(0);
   });
 
-  it('maps positive current toward red and saturates polarity at +30 A', () => {
+  it('maps positive current toward warm amber and saturates polarity at +30 A', () => {
     const half = computeCoilVisual(COIL_FULL_CURRENT_A / 2, 25);
     const full = computeCoilVisual(COIL_FULL_CURRENT_A, 25);
     const over = computeCoilVisual(150, 25);
@@ -20,9 +20,10 @@ describe('computeCoilVisual', () => {
     expect(over.polarity).toBe(1);
     expect(full.baseRgb[0]).toBeGreaterThan(full.baseRgb[2]);
     expect(full.emissiveRgb[0]).toBeGreaterThan(full.emissiveRgb[2]);
+    expect(full.emissiveRgb[1]).toBeGreaterThan(0.35);
   });
 
-  it('maps negative current toward blue and saturates polarity at -30 A', () => {
+  it('maps negative current toward cyan/teal and saturates polarity at -30 A', () => {
     const full = computeCoilVisual(-COIL_FULL_CURRENT_A, 25);
     const over = computeCoilVisual(-150, 25);
 
@@ -30,6 +31,7 @@ describe('computeCoilVisual', () => {
     expect(over.polarity).toBe(-1);
     expect(full.baseRgb[2]).toBeGreaterThan(full.baseRgb[0]);
     expect(full.emissiveRgb[2]).toBeGreaterThan(full.emissiveRgb[0]);
+    expect(full.emissiveRgb[1]).toBeGreaterThan(0.5);
   });
 
   it('shows pure thermal glow when tripped (i = 0 A) at 155 °C', () => {

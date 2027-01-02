@@ -177,12 +177,40 @@ body {
   border-radius: 2px;
 }
 
+.legend-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim, #7c8596);
+}
+
+.legend-sep {
+  color: var(--text-dim, #7c8596);
+  opacity: 0.6;
+}
+
 .swatch-n {
-  background: #8a4345;
+  background: #c4383e;
+  border-radius: 50%;
 }
 
 .swatch-s {
-  background: #3d6085;
+  background: #386cc4;
+  border-radius: 50%;
+}
+
+.swatch-pos {
+  background: #f59e0b;
+}
+
+.swatch-neg {
+  background: #14b8a6;
 }
 
 .viewport-loading {
@@ -679,5 +707,11 @@ body {
 
   .metric-num {
     font-size: 1.55rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .viewport-hint {
+    display: none;
   }
 }

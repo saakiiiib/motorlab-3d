@@ -5,11 +5,26 @@ import { createRotorMesh, type RotorSceneObject } from './motorMesh';
 
 export type CameraPresetId = 'iso' | 'front' | 'side';
 
-const CAMERA_PRESETS: Record<CameraPresetId, { pos: [number, number, number]; target: [number, number, number] }> = {
-  iso: { pos: [4.5, 3.0, 8.6], target: [0, 0, 0.45] },
-  front: { pos: [0.0, 0.0, 10.6], target: [0, 0, 0.5] },
-  side: { pos: [7.6, 4.2, 3.0], target: [0, 0, 0.0] },
+const CAMERA_PRESETS: Record<CameraPresetId, { pos: [number, number, number]; target: [number, number, number]; fitRadius: number }> = {
+  iso: { pos: [4.5, 3.0, 8.6], target: [0, 0, 0.55], fitRadius: 3.35 },
+  front: { pos: [0.0, 0.0, 10.6], target: [0, 0, 0.5], fitRadius: 2.35 },
+  side: { pos: [7.6, 4.2, 3.0], target: [0, 0, 0.45], fitRadius: 3.65 },
 };
+
+/** Scale camera offset from target so a sphere of radius fitRadius fits both vertical and horizontal FOV. */
+function fittedPresetPos(preset: CameraPresetId, aspect: number, fovDeg: number): THREE.Vector3 {
+  const cfg = CAMERA_PRESETS[preset];
+  const target = new THREE.Vector3(...cfg.target);
+  const offset = new THREE.Vector3(...cfg.pos).sub(target);
+  const baseDist = offset.length();
+  const halfV = THREE.MathUtils.degToRad(fovDeg) * 0.5;
+  const safeAspect = Math.max(0.45, aspect);
+  const halfH = Math.atan(Math.tan(halfV) * safeAspect);
+  const minHalf = Math.min(halfV, halfH);
+  const requiredDist = (cfg.fitRadius / Math.sin(minHalf)) * 1.06;
+  const dist = Math.max(baseDist, requiredDist);
+  return target.add(offset.normalize().multiplyScalar(dist));
+}
 
 export interface SceneSetup {
   renderer: THREE.WebGLRenderer;
@@ -54,30 +69,37 @@ export function createScene(
   controls.dampingFactor = 0.07;
   controls.enablePan = false;
   controls.minDistance = 4.2;
-  controls.maxDistance = 16.0;
+  controls.maxDistance = 24.0;
   controls.target.set(...CAMERA_PRESETS.iso.target);
 
+  let activePreset: CameraPresetId = 'iso';
+  let userOrbited = false;
   let desiredPos: THREE.Vector3 | null = null;
   let desiredTarget: THREE.Vector3 | null = null;
 
   // Cancel preset tween immediately when user manually orbits
   const onOrbitStart = (): void => {
+    userOrbited = true;
     desiredPos = null;
     desiredTarget = null;
   };
   controls.addEventListener('start', onOrbitStart);
 
   const setCameraPreset = (preset: CameraPresetId, instant = false): void => {
+    activePreset = preset;
+    userOrbited = false;
     const cfg = CAMERA_PRESETS[preset];
+    const aspect = camera.aspect || 1;
+    const pos = fittedPresetPos(preset, aspect, camera.fov);
     if (instant) {
-      camera.position.set(...cfg.pos);
+      camera.position.copy(pos);
       controls.target.set(...cfg.target);
       desiredPos = null;
       desiredTarget = null;
       controls.update();
       return;
     }
-    desiredPos = new THREE.Vector3(...cfg.pos);
+    desiredPos = pos;
     desiredTarget = new THREE.Vector3(...cfg.target);
   };
 
@@ -116,6 +138,9 @@ export function createScene(
     renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (!userOrbited) {
+      setCameraPreset(activePreset, true);
+    }
   };
   resize();
 
